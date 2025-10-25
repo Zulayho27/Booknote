@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой Книжный Трекер</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS Переменные --- */
+        :root {
+            --font-serif: 'Lora', serif;
+            --font-sans: 'Montserrat', sans-serif;
+            
+            --color-bg: #fdfaf6;
+            --color-text: #3a3a3a;
+            --color-primary: #8d6e63;
+            --color-secondary: #a1887f;
+            --color-accent: #ffab40;
+            --color-review: #4fc3f7; /* Голубой для "есть заметки" */
+            --color-card-bg: #ffffff;
+            --color-border: #e0e0e0;
+            --color-shadow: rgba(0, 0, 0, 0.05);
+            --color-success: #66bb6a;
+            --color-danger: #ef5350;
+            --color-icon-inactive: #c0c0c0;
+
+            --spacing-xs: 4px;
+            --spacing-s: 8px;
+            --spacing-m: 16px;
+            --spacing-l: 24px;
+            --spacing-xl: 32px;
+
+            --border-radius: 8px;
+            --transition-main: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* --- Базовые стили --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            line-height: 1.6;
+            padding: var(--spacing-l);
+            transition: background-color 0.3s;
+        }
+        h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; }
+        h2 { margin-bottom: var(--spacing-m); }
+        h3 { margin-bottom: var(--spacing-xs); }
+        button {
+            font-family: var(--font-sans);
+            font-weight: 600;
+            border: none;
+            padding: var(--spacing-s) var(--spacing-m);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition-main);
+        }
+        .btn-primary { background-color: var(--color-primary); color: white; }
+        .btn-primary:hover { background-color: #6d4c41; }
+        .btn-accent { background-color: var(--color-accent); color: var(--color-text); }
+        .btn-accent:hover { background-color: #ffc400; }
+        .btn-danger { background-color: var(--color-danger); color: white; }
+        .btn-danger:hover { background-color: #d32f2f; }
+        .btn-secondary { background-color: var(--color-border); color: var(--color-text); }
+        .btn-secondary:hover { background-color: #bdbdbd; }
+
+        /* --- Шапка --- */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--spacing-m);
+            margin-bottom: var(--spacing-l);
+            border-bottom: 2px solid var(--color-border);
+            padding-bottom: var(--spacing-m);
+        }
+        .header-title { font-size: 2rem; color: var(--color-primary); }
+        .header-controls { display: flex; gap: var(--spacing-s); }
+        
+        /* --- Панель Поиска, Сортировки и Фильтров --- */
+        .controls-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--spacing-m);
+            margin-bottom: var(--spacing-m);
+            align-items: center;
+            transition: var(--transition-main);
+        }
+        .panel-title {
+            font-family: var(--font-serif);
+            font-weight: 400;
+            color: var(--color-secondary);
+            font-size: 1rem;
+            margin-right: var(--spacing-s);
+        }
+        #search-bar, #sort-by-select {
+            padding: var(--spacing-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            font-family: var(--font-sans);
+            font-size: 1rem;
+            background-color: var(--color-card-bg);
+            color: var(--color-text);
+        }
+        #search-bar { flex-grow: 1; min-width: 250px; }
+        #sort-by-select { cursor: pointer; min-width: 200px; }
+        .filter-controls { display: flex; flex-wrap: wrap; gap: var(--spacing-s); }
+        .filter-btn {
+            background-color: var(--color-card-bg);
+            color: var(--color-secondary);
+            border: 1px solid var(--color-border);
+            font-weight: 400;
+        }
+        .filter-btn.active, .filter-btn:hover {
+            background-color: var(--color-secondary);
+            color: white;
+            border-color: var(--color-secondary);
+        }
+        
+        /* --- Панель Управления (Удаление) --- */
+        .manage-controls {
+            display: none;
+            justify-content: center;
+            gap: var(--spacing-m);
+            margin-bottom: var(--spacing-l);
+            padding: var(--spacing-m);
+            background-color: var(--color-card-bg);
+            border-radius: var(--border-radius);
+            border: 1px solid var(--color-border);
+        }
+
+        /* --- Книжная полка --- */
+        .bookshelf-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: var(--spacing-l);
+        }
+
+        /* --- Карточка книги --- */
+        .book-card {
+            background: var(--color-card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px var(--color-shadow);
+            padding: var(--spacing-m);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: var(--transition-main);
+            border: 1px solid var(--color-border);
+            position: relative;
+        }
+        .book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+        .book-card-title {
+            font-family: var(--font-serif);
+            font-size: 1.25rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--color-text);
+            transition: var(--transition-main);
+        }
+        .book-card-title:hover {
+            color: var(--color-primary);
+            text-decoration: underline;
+        }
+        .book-card-series {
+            font-size: 0.9rem;
+            color: var(--color-secondary);
+            font-style: italic;
+            margin-bottom: var(--spacing-m);
+            min-height: 20px;
+        }
+        .book-card-genre {
+            font-size: 0.8rem;
+            background-color: var(--color-bg);
+            color: var(--color-primary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-bottom: var(--spacing-m);
+            border: 1px solid var(--color-border);
+        }
+        .book-card-status {
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--spacing-m);
+            border-top: 1px solid var(--color-border);
+            padding-top: var(--spacing-m);
+        }
+        .status-icon {
+            font-size: 1.5rem;
+            cursor: pointer;
+            opacity: 0.3;
+            transition: var(--transition-main);
+            filter: grayscale(100%);
+        }
+        .status-icon.active {
+            opacity: 1;
+            filter: grayscale(0%);
+            transform: scale(1.1);
+        }
+        .status-icon[data-status="bought"].active { color: var(--color-success); }
+        .status-icon[data-status="read"].active { color: var(--color-primary); }
+        .status-icon[data-status="found"].active { color: #9e9e9e; }
+        .status-icon[data-status="found"].notes-active {
+            color: var(--color-review); /* Голубой */
+            opacity: 1;
+            filter: none;
+            transform: scale(1.1);
+        }
+        .delete-checkbox {
+            display: none;
+            position: absolute;
+            top: var(--spacing-m);
+            right: var(--spacing-m);
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+        }
+
+        /* --- Режим Управления --- */
+        body.manage-mode-active { background-color: #fff8f0; }
+        body.manage-mode-active .controls-panel,
+        body.manage-mode-active #add-book-btn,
+        body.manage-mode-active #manage-books-btn,
+        body.manage-mode-active #genre-controls-panel { display: none; }
+        body.manage-mode-active .manage-controls { display: flex; }
+        body.manage-mode-active .delete-checkbox { display: block; }
+        body.manage-mode-active .book-card { cursor: pointer; border-color: var(--color-secondary); }
+        body.manage-mode-active .book-card-status { pointer-events: none; opacity: 0.4; }
+        body.manage-mode-active .book-card-title { cursor: default; }
+        body.manage-mode-active .book-card-title:hover { color: var(--color-text); text-decoration: none; }
+
+        /* --- Модальные окна --- */
+        .app-modal {
+            border: none;
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            padding: var(--spacing-l);
+            width: 90%;
+            max-width: 500px;
+        }
+        .app-modal::backdrop {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        .modal-form { display: flex; flex-direction: column; gap: var(--spacing-m); }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-weight: 600; margin-bottom: var(--spacing-xs); color: var(--color-primary); }
+        .form-group input[type="text"],
+        .form-group input[type="url"],
+        .form-group textarea {
+            padding: var(--spacing-s);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            font-family: var(--font-sans);
+            font-size: 1rem;
+            width: 100%;
+        }
+        .form-group .help-text {
+            font-size: 0.8rem;
+            color: var(--color-secondary);
+        }
+        .form-group textarea { min-height: 100px; resize: vertical; }
+        .form-group-checkboxes { display: flex; flex-wrap: wrap; gap: var(--spacing-m); }
+        .form-group-checkboxes label { display: flex; align-items: center; gap: var(--spacing-s); font-weight: 400; }
+        .form-actions { display: flex; justify-content: flex-end; gap: var(--spacing-s); margin-top: var(--spacing-m); }
+        
+        /* --- Стили для "Досье" --- */
+        #details-modal { max-width: 800px; }
+        #details-modal-content {
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: var(--spacing-s);
+        }
+        #details-modal-title { color: var(--color-primary); }
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-l);
+        }
+        .details-col-full { grid-column: 1 / -1; }
+        
+        .visually-hidden {
+            position: absolute !important;
+            height: 1px;
+            width: 1px;
+            overflow: hidden;
+            clip: rect(1px, 1px, 1px, 1px);
+            white-space: nowrap;
+        }
+        .btn-file-label {
+            display: inline-block;
+            margin-top: var(--spacing-s);
+        }
+        #file-name-display {
+            display: block;
+            margin-top: var(--spacing-s);
+            font-style: italic;
+        }
+        
+        #image-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: var(--spacing-m);
+            margin-top: var(--spacing-m);
+        }
+        .image-preview-item {
+            position: relative;
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            height: 100px;
+        }
+        .image-preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .image-preview-item .delete-image-btn {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background-color: rgba(239, 83, 80, 0.8);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            font-size: 1rem;
+            font-weight: 700;
+            line-height: 24px;
+            text-align: center;
+            cursor: pointer;
+            padding: 0;
+        }
+        
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <h1 class="header-title">📚 Мой Цифровой Атеней</h1>
+        <div class="header-controls">
+            <button class="btn-primary" id="add-book-btn">✨ Добавить книгу</button>
+            <button class="btn-secondary" id="manage-books-btn">🔧 Управление</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="manage-controls" id="manage-controls">
+            <button class="btn-primary" id="select-all-btn">Выбрать всё</button>
+            <button class="btn-danger" id="delete-selected-btn">Удалить выбранное</button>
+            <button class="btn-secondary" id="cancel-manage-btn">Готово</button>
+        </div>
+    
+        <div class="controls-panel" id="controls-panel">
+            <input type="search" id="search-bar" placeholder="Поиск по названию или серии...">
+            <select id="sort-by-select">
+                <option value="id-desc">Сортировка: Сначала новые</option>
+                <option value="id-asc">Сортировка: Сначала старые</option>
+                <option value="title-asc">Сортировка: Название (А-Я)</option>
+                <option value="title-desc">Сортировка: Название (Я-А)</option>
+                <option value="genre-asc">Сортировка: Жанр (А-Я)</option>
+                <option value="genre-desc">Сортировка: Жанр (Я-А)</option>
+            </select>
+            
+            <div class="filter-controls" id="status-filter-controls">
+                 <button class="filter-btn active" data-filter="all">Все статусы</button>
+                 <button class="filter-btn" data-filter="read">Прочитанные</button>
+                 <button class="filter-btn" data-filter="to-read">К прочтению</button>
+                 <button class="filter-btn" data-filter="to-buy">Надо купить</button>
+            </div>
+        </div>
+        
+        <div class="controls-panel" id="genre-controls-panel">
+            <h3 class="panel-title">Фильтр по жанрам:</h3>
+            <div class="filter-controls" id="genre-filter-controls">
+                </div>
+        </div>
+        
+        <section class="bookshelf-grid" id="bookshelf-grid">
+            </section>
+    </main>
+    
+    <datalist id="genre-list">
+        </datalist>
+
+    <dialog class="app-modal" id="add-book-modal">
+        <h2>Новая книга</h2>
+        <form id="add-book-form" class="modal-form">
+            <div class="form-group">
+                <label for="title">Название</label>
+                <input type="text" id="title" required>
+            </div>
+            <div class="form-group">
+                <label for="series">Серия (необязательно)</label>
+                <input type="text" id="series">
+            </div>
+            <div class="form-group">
+                <label for="genre">Жанр</label>
+                <input type="text" id="genre" value="Фэнтези" list="genre-list" required>
+            </div>
+            <div class="form-group-checkboxes">
+                <label><input type="checkbox" id="bought"> 🛒 Куплено</label>
+                <label><input type="checkbox" id="read"> 📖 Прочитано</label>
+                <label><input type="checkbox" id="found"> ❤️ Найдено</label>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn-secondary" id="cancel-add-book">Отмена</button>
+                <button type="submit" class="btn-accent">Добавить</button>
+            </div>
+        </form>
+    </dialog>
+    
+    <dialog class="app-modal" id="details-modal">
+        <h2 id="details-modal-title">Название книги</h2>
+        
+        <div id="details-modal-content" class="modal-form">
+            <div class="details-grid">
+                <div class="form-group">
+                    <label for="details-genre">📚 Жанр</label>
+                    <input type="text" id="details-genre" list="genre-list" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="ebook-link">🔗 Ссылка на E-book (URL)</label>
+                    <input type="url" id="ebook-link" placeholder="https://...">
+                    <!-- <span class="help-text">Файлы слишком большие, используйте ссылку на облако.</span> -->
+                </div>
+            </div>
+
+            <div class="details-grid">
+                 <div class="form-group">
+                    <label for="audio-link">🎧 Ссылка на Аудиокнигу (URL)</label>
+                    <input type="url" id="audio-link" placeholder="https://...">
+                    <!-- <span class="help-text">Файлы слишком большие, используйте ссылку на облако.</span> -->
+                </div>
+            </div>
+            
+            <div class="form-group details-col-full">
+                <label for="quotes-text">🌟 Любимые цитаты / Моменты</label>
+                <textarea id="quotes-text"></textarea>
+            </div>
+            
+            <div class="form-group details-col-full">
+                <label for="review-text">📝 Мой личный отзыв</label>
+                <textarea id="review-text"></textarea>
+            </div>
+            
+            <div class="form-group details-col-full">
+                <label>🖼️ Загрузить рисунки (макс. 10)</label>
+                <label for="image-uploader" class="btn-secondary btn-file-label">
+                    <span>Выбрать файлы...</span>
+                </label>
+                <input type="file" id="image-uploader" multiple accept="image/*" class="visually-hidden">
+                <span id="file-name-display" class="help-text">Файлы не выбраны</span>
+                <span class="help-text">Внимание: Сохраняется в браузере. Лимит ~5-10 МБ.</span>
+                <div id="image-preview-grid">
+                    </div>
+            </div>
+        </div>
+        
+        <div class="form-actions">
+            <button type="button" class="btn-secondary" id="cancel-details">Закрыть</button>
+            <button type="button" class="btn-accent" id="save-details">Сохранить</button>
+        </div>
+    </dialog>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            let idCounter = 0;
+            const p = (title, series, bought, read, found, genre = 'Фэнтези') => ({
+                id: ++idCounter,
+                title: title,
+                series: series,
+                bought: bought === 1,
+                read: read === 1,
+                found: found === 1,
+                genre: genre, 
+                reviewText: '',
+                quotesText: '',
+                ebookLink: '',
+                audioLink: '',
+                imageLinks: []
+            });
+
+            const initialBooks = [
+                p('Мара и морок', '', 1, 1, 1),
+                p('Мара и морок. Особая тень', '', 1, 1, 1),
+                p('Мара и морок. 500 лет назад', '', 1, 1, 1),
+                p('Марана и тень. Плетущая', '', 1, 1, 1),
+                p('Марана и тень. Видящий', '', 1, 1, 0),
+                p('Двойник запада', 'Четыре дракона 1', 1, 1, 1),
+                p('Пятый дракон', 'Четыре дракона 2', 1, 1, 1),
+                p('Шах и мат', '', 1, 1, 1),
+                p('Золото в темной ночи', 'Потомки первых 1', 1, 1, 1),
+                p('Достойный высший суд', 'Потомки первых 2', 1, 1, 1),
+                p('Безупречная луна', 'Потомки первых 3', 1, 1, 1),
+                p('Илос. Начало', 'Потомки первых 4', 1, 1, 1),
+                p('Наследница черного дракона', 'Нежеланная невеста 1', 1, 1, 1),
+                p('Тайна черного дракона', 'Нежеланная невеста 2', 1, 1, 1),
+                p('Звезда черного дракона', 'Нежеланная невеста 3', 1, 1, 1),
+                p('Твое сердце будет разбито', 'Хулиган и новенькая 1', 1, 1, 1, 'Любовный роман'),
+                p('По осколком твоего сердца', 'Хулиган и новенькая 2', 1, 1, 1, 'Любовный роман'),
+                p('Восхитительная вудьма', 'Притворись моей парой 1', 1, 1, 1),
+                p('Влюбленная ведьма', 'Притворись моей парой 2', 1, 1, 1),
+                p('Поклонник', '', 1, 1, 1, 'Триллер'),
+                p('Такие разные миры', '', 1, 1, 0),
+                p('Девушка из песни', '', 1, 1, 1),
+                p('Четвертое крыло', 'Эмпирей 1', 1, 1, 1),
+                p('Железное пламя', 'Эмпирей 2', 1, 1, 1),
+                p('Ониксовый шторм', 'Эмпирей 3', 0, 0, 1),
+                p('Жестокий принц', 'Воздушный народ 1', 1, 0, 1),
+                p('Злой кароль', 'Воздушный народ 2', 0, 0, 1),
+                p('Королева ничего', 'Воздушный народ 3', 0, 0, 1),
+                p('Убийца королей', '', 1, 1, 1),
+                p('Змеинные боги', '', 0, 0, 1),
+                p('Царство греха', 'Царство греха 1', 1, 1, 1),
+                p('Тринадцать', '', 1, 1, 1, 'Триллер'),
+                p('Твой персонаж', '', 0, 0, 0, 'Любовный роман'),
+                p('Капкан', 'Охотники на демонов 1', 0, 1, 0),
+                p('Приманка', 'Охотники на демонов 2', 0, 1, 0),
+                p('Поподпнец наобород или Эльф в деле', '', 0, 1, 0), 
+                p('Дар Жизни', 'Ветана 1', 0, 1, 0),
+                p('Дар смерти', 'Ветана 2', 0, 1, 0),
+                p('Дар исцеление', 'Ветана 3', 0, 1, 0),
+                p('Игры стихий', 'Игры стихий 1', 0, 1, 0),
+                p('Перёкресток миров', 'Игры стихий 2', 0, 1, 0),
+                p('Академия магии трех королевств', '', 0, 1, 0),
+                p('Счастье по-драконьи', '', 0, 1, 0),
+                p('Белый тигр в дождливый вторник...', '', 0, 1, 0),
+                p('В паутине чужих заклинаний', '', 0, 1, 0),
+                p('Проникновение', 'Мир за Великим Туманом 1', 0, 1, 0),
+                p('Драконье серебро', 'Мир за Великим Туманом 2', 0, 1, 0),
+                p('Чудовище Карнохельма', 'Мир за Великим Туманом 3', 0, 1, 0),
+                p('Имя шторма', 'Мир за Великим Туманом 4', 0, 1, 0),
+                p('Темные не признаются в любви', 'Воины ордена Кромешной Тьмы 1', 0, 1, 0),
+                p('Страж Вьюги и я', 'Воины ордена Кромешной Тьмы 2', 0, 1, 0),
+                p('Темная грань любви', 'Воины ордена Кромешной Тьмы 3', 0, 1, 0),
+                p('И вкус тьмы на губах', 'Воины ордена Кромешной Тьмы 4', 0, 1, 0),
+                p('Спасите ректора!', 'Спасите ректора 1', 0, 1, 0),
+                p('Держите декана!', 'Спасите ректора 2', 0, 1, 0),
+                p('Графине по вызову', '', 0, 1, 0),
+                p('В шаге от зверя', 'Почелуй меня укуси меня 1', 0, 1, 0),
+                p('Драконы космического флота', '', 0, 1, 0, 'Фантастика'),
+                p('Невеста света для стража тьмы', '', 0, 1, 0),
+                p('Истинная для Дикого', 'Оборотни 1', 0, 1, 0),
+                p('Его непокорная пара', 'Оборотни 2', 0, 1, 0),
+                p('Книжный вор', '', 1, 1, 0, 'Исторический'),
+                p('Невеста Безумного Ястреба', '', 0, 1, 0),
+                p('Невеста для герцога', '', 0, 1, 0),
+                p('Присвоенная невеста', '', 0, 1, 0),
+                p('Невеста врага', '', 0, 1, 0),
+                p('Тайная невеста', 'Лорд, который влюбился 1', 0, 1, 0),
+                p('Тайный жених', 'Лорд, который влюбился 2', 0, 1, 0),
+                p('Старое платье королевы', '', 0, 1, 0),
+                p('Змееловов больше нет', '', 0, 1, 0),
+                p('Алмазная академия', '', 0, 1, 0),
+                p('Ведьма огненного ветра', 'Ведьма огненного ветра 1', 0, 1, 0),
+                p('Ответный визит', 'Ведьма огненного ветра 2', 0, 1, 0),
+                p('Мама под ёлку и папа-дракон', '', 0, 1, 0),
+                p('Эра андроидов', '', 0, 1, 0, 'Фантастика'),
+                p('Магическая доставка «Ветерок»', 'Магия полета 1', 0, 1, 0),
+                p('Курьер по особым поручениям', 'Магия полета 2', 0, 1, 0),
+                p('Воздушный атташе', 'Магия полета 3', 0, 1, 0),
+                p('Далекие звезды', 'Далекие звезды 1', 0, 1, 0, 'Фантастика'),
+                p('Выбор', 'Далекие звезды 2', 0, 1, 0, 'Фантастика'),
+                p('Попаданка для Лунного Императора', '', 0, 1, 0),
+                p('Желание генерала – закон', '', 0, 1, 0),
+                p('Прикованная к дому', '', 0, 1, 0),
+                p('Шепот ветра', 'Награда для генерала 1', 0, 1, 0),
+                p('Красные пески', 'Награда для генерала 2', 0, 1, 0),
+                p('Невеста Смерти', 'Ложные боги 1', 0, 1, 0),
+                p('Пришедшая с туманом', 'Ложные боги 2', 0, 1, 0),
+                p('Избранная стражем', 'Ложные боги 3', 0, 1, 0),
+                p('Мой любимый демон', 'Хроники темных 1', 0, 1, 0),
+                p('Дотянуться до звезд', 'Прекрасные сердце 1', 1, 1, 1, 'Любовный роман'),
+                p('Зажечь небес', 'Прекрасные сердце 2', 1, 1, 1, 'Любовный роман'),
+                p('Дочь воина, или кареты не сдаются', 'Право сильнейшего 1', 0, 1, 0),
+                p('Невеста воина, или месть по расписанию', 'Право сильнейшего 2', 0, 1, 0),
+                p('Жена воина, или любовь на выживание', 'Право сильнейшего 3', 0, 1, 0),
+                p('Самый богатый человек в Вавилоне', '', 1, 1, 0, 'Нон-фикшн'),
+                p('Интервью с ректором', 'Скандалы в академии магии 1', 0, 1, 0),
+                p('На лезвии любви', 'Скандалы в академии магии 2', 0, 1, 0),
+                p('Дыхание магии', 'Академия двух богов 1', 0, 1, 0),
+                p('Всплеск силы', 'Академия двых богов 2', 0, 1, 0),
+                p('Магический спецкурс. Первый семестр', 'Академия за занавесью 1', 0, 1, 0),
+                p('Магический спецкурс. Второй семестр', 'Академия за занавесью 2', 0, 1, 0),
+                p('Проклятый ректор', 'Академия за занавесью 3', 0, 1, 0),
+                p('Академия Легиона', 'Академия за занавесью 4', 0, 1, 0),
+                p('Папа-дракон в комплекте', '', 0, 1, 0),
+                p('Обучение', 'Академия Алой короны 1', 0, 1, 0),
+                p('Приручение', 'Академия Алой короны 2', 0, 1, 0),
+                p('Драконья практика', '', 0, 1, 0),
+                p('Жена проклятого некроманта', '', 0, 1, 0),
+                p('Ловушка для артефактора', '', 0, 1, 0),
+                p('Любовь (не) предлагать или сделка с подвохом', '', 0, 1, 0),
+                p('Наследник для владыки драконов', 'Беременная про запас 1', 0, 1, 0),
+                p('Наследник для владыки драконов 2', 'Беременная про запас 2', 0, 1, 0),
+                p('Попаданка в злодейка', '', 0, 1, 0),
+                p('Избранница ректора: "Пустышка" в академии магии', '', 0, 1, 0),
+                p('Факультет драконьих наездниц', 'Дракмар 1', 0, 1, 0),
+                p('Случайная жена', 'Дракмар 2', 0, 1, 0),
+                p('Библиотекарь для демона', 'Дракмар 3', 0, 1, 0),
+                p('Золушка в академии ледяного дракона', 'Дракмар 4', 0, 1, 0),
+                p('Фея в академии чёрного дракона', 'Дракмар 5', 0, 1, 0),
+                p('Две стороны. Грань правосудия', '', 0, 1, 0),
+                p('Вопреки всем сказкам', '', 0, 1, 0),
+                p('Уроки трансфигурации. Суженый в академии', '', 0, 1, 0),
+                p('Некроманты исчезают в полночь', '', 0, 1, 0),
+                p('Фаворитка проклятого отбора', '', 0, 1, 0),
+                p('Космоунивер Узнать тебя из сотен', '', 0, 1, 0, 'Фантастика'),
+                p('Мой враг, зачет и приворот', '', 0, 1, 0),
+                p('Дракон в моем утреннем кофе', '', 0, 1, 0),
+                p('Императорский отбор', '', 0, 1, 0),
+                p('В академию за хозяином Драконьего края', 'В академию за хозяином Драконьего края 1', 0, 1, 0),
+                p('Кто потерал невесту?', 'В академию за хозяином Драконьего края 2', 0, 1, 0),
+                p('Академия порталов. Дракон за моей дверью', '', 0, 1, 0),
+                p('Преданная помощница для кумира', '', 0, 1, 0),
+                p('Академия Галэйн в погоне за драконом', 'Академия Галэйн 1', 0, 1, 0),
+                p('Академия Галэйн душа дракона', 'Академия Галэйн 2', 0, 1, 0),
+                p('Мой хвостатый друг', '', 0, 1, 0),
+                p('Новая ученица в волчьей долине', '', 0, 1, 0),
+                p('Брачный сезон. Сирота', '', 0, 1, 0),
+                p('Драконий отбор или пари на снежного', '', 0, 1, 0),
+                p('Таинственная помощница для чужака', '', 0, 1, 0),
+                p('Тайны мглы', '', 0, 1, 0),
+                p('Возвращение пападанки', '', 0, 1, 0),
+                p('Наследница проклятого мира', '', 0, 1, 0),
+                p('Невеста стального принца', 'Лорды Шареса 1', 0, 1, 0),
+                p('Охотники и чудовище', 'Лорды Шареса 2', 0, 1, 0),
+                p('Королева драконов', '', 0, 1, 0),
+                p('Академия элитных магов', '', 0, 1, 0),
+                p('Зеркало твоей мечты', '', 0, 1, 0),
+                p('Королевство шипов и роз', 'Фейра 1', 1, 1, 1),
+                p('Королевства гнева и тумана', 'Фейра 2', 1, 1, 1),
+                p('Королевства крыльев и руин', 'Фейра 3', 0, 1, 1),
+                p('Королевство Стужи и звездного света', 'Фейра 4', 0, 1, 1),
+                p('Королевства серебрянного пламени', 'Фейра 5', 0, 0, 1),
+                p('Любовь ненависть', '', 1, 1, 1, 'Любовный роман'),
+                p('Ненависть любовь', '', 1, 1, 1, 'Любовный роман'),
+                p('Клинок убийцы', '', 1, 0, 1),
+                p('Twisted love', '', 1, 1, 0, 'Любовный роман'),
+                p('Twisted game', '', 1, 0, 1, 'Любовный роман'),
+                p('Twisted hate', '', 1, 1, 0, 'Любовный роман'),
+                p('Twisted lies', '', 1, 0, 1, 'Любовный роман'),
+                p('Имя ей Хель', '', 1, 1, 0),
+                p('Одно небо на двоих', '', 1, 0, 0, 'Любовный роман'),
+                p('Лимеренция', '', 0, 0, 0, 'Любовный роман'),
+                p('Королевство грез', '', 0, 0, 0),
+                p('Гнев Тоурба', '', 0, 0, 0),
+                p('Святые и Убийцы', '', 0, 0, 0),
+                p('Миллион поцелуев в твоей жизни', '', 0, 0, 0, 'Любовный роман'),
+                p('Плохой парень купидон и я', '', 0, 0, 0, 'Любовный роман'),
+                p('Пленник творения', '', 0, 0, 0),
+                p('Царство проклятых', 'Царство греха 2', 1, 0, 1),
+                p('Царство страха', 'Царство греха 3', 0, 0, 1),
+                p('Во власти выбора', 'Во власти чувств 1', 1, 0, 1, 'Любовный роман'),
+                p('Во власти любви', 'Во власти чувств 2', 1, 0, 1, 'Любовный роман'),
+                p('Система: Эксперемент', 'Система 1', 1, 0, 1, 'Фантастика'),
+                p('Система: Искушуние', 'Система 2', 0, 0, 1, 'Фантастика'),
+                p('Система: Искупление', 'Система 3', 0, 0, 1, 'Фантастика'),
+                p('Блеск', 'Золотая пленница 1', 1, 0, 1),
+                p('Блик', 'Золотая пленница 2', 0, 0, 0),
+                p('Искра', 'Золотая пленница 3', 1, 0, 0),
+                p('Мара и морок. Графический роман. Том 1', '', 1, 1, 1, 'Графический роман'),
+                p('Принц Ардена', 'Игры Королей 1', 0, 0, 1),
+                p('Хранитель Ардена', 'Игры Королей 2', 0, 0, 1),
+                p('Король Ардена', 'Игры Королей 3', 0, 0, 1),
+                p('Изганник Ардена', 'Игры Королей 4', 0, 0, 1),
+                p('Дворец потеренных душ 1', '', 1, 0, 1),
+                p('Дворец потеренных душ 2', '', 0, 0, 1),
+                p('Карнаваль', 'Карнаваль 1', 0, 0, 1),
+                p('Легендо', 'Карнаваль 2', 0, 0, 1),
+                p('Финал', 'Карнаваль 3', 0, 0, 1),
+                p('Drama queens 1', '', 0, 0, 1, 'Любовный роман'),
+                p('Drama kings 2', '', 0, 0, 1, 'Любовный роман'),
+                p('Руины и роз', 'Восхитительно темные сказки 1', 0, 0, 1),
+                p('Трон и руинах', 'Восхитительно темные сказки 2', 0, 0, 0),
+                p('Королевство на руинах', 'Восхитительно темные сказки 3', 0, 0, 0),
+                p('Королева руин', 'Восхитительно темные сказки 4', 0, 0, 0),
+                p('Кошмарных снов любимая', '', 0, 0, 1),
+                p('Невеста ноября', '', 0, 0, 1),
+                p('Шестерка воронов', 'Шестерка воронов 1', 0, 0, 1),
+                p('Продажное королевство', 'Шестерка воронов 2', 0, 0, 1),
+                p('Моя вина', '', 1, 1, 0, 'Любовный роман'),
+                p('Твоя вина', '', 0, 0, 1, 'Любовный роман'),
+                p('Наша вина', '', 0, 0, 1, 'Любовный роман'),
+                p('Граф Аверин', '', 1, 0, 0, 'Мистический детектив')
+            ];
+            
+            const appBody = document.body;
+            const bookshelfGrid = document.getElementById('bookshelf-grid');
+            const addBookBtn = document.getElementById('add-book-btn');
+            
+            const manageBooksBtn = document.getElementById('manage-books-btn');
+            const manageControls = document.getElementById('manage-controls');
+            const selectAllBtn = document.getElementById('select-all-btn');
+            const deleteSelectedBtn = document.getElementById('delete-selected-btn');
+            const cancelManageBtn = document.getElementById('cancel-manage-btn');
+            
+            const addModal = document.getElementById('add-book-modal');
+            const cancelAddBtn = document.getElementById('cancel-add-book');
+            const addForm = document.getElementById('add-book-form');
+            
+
+            const detailsModal = document.getElementById('details-modal');
+            const detailsModalTitle = document.getElementById('details-modal-title');
+            const cancelDetailsBtn = document.getElementById('cancel-details');
+            const saveDetailsBtn = document.getElementById('save-details');
+            const detailsGenreInput = document.getElementById('details-genre'); 
+            const ebookLinkInput = document.getElementById('ebook-link');
+            const audioLinkInput = document.getElementById('audio-link');
+            const quotesTextInput = document.getElementById('quotes-text');
+            const reviewTextInput = document.getElementById('review-text');
+
+            const imageUploader = document.getElementById('image-uploader');
+            const imagePreviewGrid = document.getElementById('image-preview-grid');
+            const fileNameDisplay = document.getElementById('file-name-display');
+            
+
+            const genreDataList = document.getElementById('genre-list');
+            
+            const statusFilterControls = document.getElementById('status-filter-controls');
+            const genreFilterControls = document.getElementById('genre-filter-controls');
+            const searchBar = document.getElementById('search-bar');
+            const sortBySelect = document.getElementById('sort-by-select');
+            
+            let books = [];
+            let currentStatusFilter = 'all';
+            let currentGenreFilter = 'all';
+            let isManageMode = false;
+
+            
+            function loadBooks() {
+                const storedBooks = localStorage.getItem('myBooks');
+                if (!storedBooks || JSON.parse(storedBooks).length === 0) {
+                    books = initialBooks;
+                } else {
+                    books = JSON.parse(storedBooks);
+                }
+                
+                books.forEach(book => {
+                    if (book.reviewed !== undefined) delete book.reviewed;
+                    if (book.reviewText === undefined) book.reviewText = '';
+                    if (book.quotesText === undefined) book.quotesText = '';
+                    if (book.ebookLink === undefined) book.ebookLink = '';
+                    if (book.audioLink === undefined) book.audioLink = '';
+                    if (book.imageLinks === undefined) book.imageLinks = [];
+                    if (book.genre === undefined) book.genre = 'Фэнтези'; 
+                });
+                
+                saveBooks();
+                populateGenreDatalist(); 
+                renderGenreFilters(); 
+            }
+
+            function saveBooks() {
+                localStorage.setItem('myBooks', JSON.stringify(books));
+            }
+            
+            function populateGenreDatalist() {
+                genreDataList.innerHTML = ''; 
+                const genres = [...new Set(books.map(book => book.genre.trim()).filter(g => g.length > 0))];
+                genres.sort();
+                genres.forEach(genre => {
+                    const option = document.createElement('option');
+                    option.value = genre;
+                    genreDataList.appendChild(option);
+                });
+            }
+
+            function renderGenreFilters() {
+                genreFilterControls.innerHTML = ''; 
+                const genres = [...new Set(books.map(book => book.genre.trim()).filter(g => g.length > 0))];
+                genres.sort(); 
+                
+                const allBtn = document.createElement('button');
+                allBtn.className = 'filter-btn ' + (currentGenreFilter === 'all' ? 'active' : '');
+                allBtn.dataset.genre = 'all';
+                allBtn.textContent = 'Все жанры';
+                genreFilterControls.appendChild(allBtn);
+                
+                genres.forEach(genre => {
+                    const btn = document.createElement('button');
+                    btn.className = 'filter-btn ' + (currentGenreFilter === genre ? 'active' : '');
+                    btn.dataset.genre = genre;
+                    btn.textContent = genre;
+                    genreFilterControls.appendChild(btn);
+                });
+            }
+
+            function renderBooks() {
+                bookshelfGrid.innerHTML = '';
+                const searchTerm = searchBar.value.toLowerCase();
+                const sortValue = sortBySelect.value;
+                
+                let booksToRender = books
+                    .filter(book => {
+                        const titleMatch = book.title.toLowerCase().includes(searchTerm);
+                        const seriesMatch = book.series.toLowerCase().includes(searchTerm);
+                        return titleMatch || seriesMatch;
+                    })
+                    .filter(book => {
+                        if (currentStatusFilter === 'all') return true;
+                        if (currentStatusFilter === 'read') return book.read;
+                        if (currentStatusFilter === 'to-read') return !book.read;
+                        if (currentStatusFilter === 'to-buy') return !book.bought;
+                        return true;
+                    })
+                    .filter(book => {
+                        if (currentGenreFilter === 'all') return true;
+                        return book.genre === currentGenreFilter;
+                    });
+
+                if (sortValue === 'title-asc') booksToRender.sort((a, b) => a.title.localeCompare(b.title));
+                else if (sortValue === 'title-desc') booksToRender.sort((a, b) => b.title.localeCompare(a.title));
+                else if (sortValue === 'genre-asc') booksToRender.sort((a, b) => a.genre.localeCompare(b.genre));
+                else if (sortValue === 'genre-desc') booksToRender.sort((a, b) => b.genre.localeCompare(a.genre));
+                else if (sortValue === 'id-asc') booksToRender.sort((a, b) => a.id - b.id);
+                else if (sortValue === 'id-desc') booksToRender.sort((a, b) => b.id - a.id);
+
+                if (booksToRender.length === 0) {
+                    bookshelfGrid.innerHTML = `<p>По вашему запросу книг не найдено.</p>`;
+                    return;
+                }
+
+                booksToRender.forEach(book => {
+                    const card = document.createElement('article');
+                    card.className = 'book-card';
+                    card.dataset.id = book.id;
+                    
+                    const hasNotes = (book.reviewText && book.reviewText.trim().length > 0) || 
+                                     (book.quotesText && book.quotesText.trim().length > 0) ||
+                                     (book.imageLinks && book.imageLinks.length > 0);
+                    const notesClass = hasNotes ? 'notes-active' : '';
+
+                    card.innerHTML = `
+                        <input type="checkbox" class="delete-checkbox" data-id="${book.id}">
+                        <div>
+                            <h3 class="book-card-title book-card-details-trigger" data-id="${book.id}">${book.title}</h3>
+                            <p class="book-card-series">${book.series || ' '}</p>
+                            ${book.genre ? `<span class="book-card-genre">${book.genre}</span>` : ''}
+                        </div>
+                        <div class="book-card-status">
+                            <span class="status-icon ${book.bought ? 'active' : ''}" data-status="bought" title="Куплено">🛒</span>
+                            <span class="status-icon ${book.read ? 'active' : ''}" data-status="read" title="Прочитано">📖</span>
+                            <span 
+                                class="status-icon ${book.found ? 'active' : ''} ${notesClass}" 
+                                data-status="found"
+                                title="Нравится">❤️</span>
+                        </div>
+                    `;
+                    bookshelfGrid.appendChild(card);
+                });
+            }
+
+            searchBar.addEventListener('input', renderBooks);
+            sortBySelect.addEventListener('change', renderBooks);
+            
+            statusFilterControls.addEventListener('click', (e) => {
+                 if (e.target.tagName === 'BUTTON') {
+                    statusFilterControls.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentStatusFilter = e.target.dataset.filter;
+                    renderBooks();
+                 }
+            });
+            
+            genreFilterControls.addEventListener('click', (e) => {
+                 if (e.target.tagName === 'BUTTON') {
+                    genreFilterControls.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentGenreFilter = e.target.dataset.genre;
+                    renderBooks();
+                 }
+            });
+            
+            addForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newBook = {
+                    id: Date.now(),
+                    title: document.getElementById('title').value,
+                    series: document.getElementById('series').value,
+                    genre: document.getElementById('genre').value.trim(),
+                    bought: document.getElementById('bought').checked,
+                    read: document.getElementById('read').checked,
+                    found: document.getElementById('found').checked,
+                    reviewText: '',
+                    quotesText: '',
+                    ebookLink: '',
+                    audioLink: '',
+                    imageLinks: []
+                };
+                books.unshift(newBook);
+                saveBooks();
+                populateGenreDatalist(); 
+                renderGenreFilters(); 
+                renderBooks();
+                addModal.close();
+            });
+            addBookBtn.addEventListener('click', () => { addForm.reset(); addModal.showModal(); });
+            cancelAddBtn.addEventListener('click', () => { addModal.close(); });
+
+            function toggleManageMode() {
+                isManageMode = !isManageMode;
+                appBody.classList.toggle('manage-mode-active', isManageMode);
+                if (!isManageMode) document.querySelectorAll('.delete-checkbox').forEach(cb => cb.checked = false);
+                selectAllBtn.textContent = 'Выбрать всё';
+            }
+            manageBooksBtn.addEventListener('click', toggleManageMode);
+            cancelManageBtn.addEventListener('click', toggleManageMode);
+
+            selectAllBtn.addEventListener('click', () => {
+                const checkboxes = bookshelfGrid.querySelectorAll('.delete-checkbox');
+                const allSelected = Array.from(checkboxes).every(cb => cb.checked);
+                checkboxes.forEach(cb => { cb.checked = !allSelected; });
+                selectAllBtn.textContent = allSelected ? 'Выбрать всё' : 'Снять выделение';
+            });
+            
+            deleteSelectedBtn.addEventListener('click', () => {
+                const checkedBoxes = bookshelfGrid.querySelectorAll('.delete-checkbox:checked');
+                if (checkedBoxes.length === 0) return alert('Пожалуйста, выберите книги для удаления.');
+                if (!confirm(`Вы уверены, что хотите удалить ${checkedBoxes.length} книг?`)) return;
+                
+                const idsToDelete = new Set(Array.from(checkedBoxes).map(cb => parseInt(cb.dataset.id)));
+                books = books.filter(book => !idsToDelete.has(book.id));
+                saveBooks();
+                populateGenreDatalist(); 
+                renderGenreFilters(); 
+                renderBooks();
+                selectAllBtn.textContent = 'Выбрать всё';
+            });
+
+
+            bookshelfGrid.addEventListener('click', (e) => {
+                const target = e.target;
+                if (isManageMode) {
+                    const card = target.closest('.book-card');
+                    if (!card) return;
+                    const checkbox = card.querySelector('.delete-checkbox');
+                    if (target === checkbox) return;
+                    if (checkbox) checkbox.checked = !checkbox.checked;
+                    return;
+                }
+                if (target.classList.contains('book-card-details-trigger')) {
+                    const bookId = parseInt(target.dataset.id);
+                    openDetailsModal(bookId);
+                    return;
+                }
+                if (target.classList.contains('status-icon')) {
+                    const card = target.closest('.book-card');
+                    const bookId = parseInt(card.dataset.id);
+                    const status = target.dataset.status;
+                    const book = books.find(b => b.id === bookId);
+                    if (book) {
+                        book[status] = !book[status];
+                        saveBooks();
+                        renderBooks();
+                    }
+                }
+            });
+            
+
+            
+            function openDetailsModal(bookId) {
+                const book = books.find(b => b.id === bookId);
+                if (!book) return;
+                
+                detailsModalTitle.textContent = book.title;
+                detailsGenreInput.value = book.genre || 'Фэнтези'; 
+                ebookLinkInput.value = book.ebookLink || '';
+                audioLinkInput.value = book.audioLink || '';
+                quotesTextInput.value = book.quotesText || '';
+                reviewTextInput.value = book.reviewText || '';
+                
+                imageUploader.value = null;
+                fileNameDisplay.textContent = 'Файлы не выбраны';
+                
+                renderImagePreviews(book.imageLinks || []);
+                
+                detailsModal.dataset.currentBookId = book.id;
+                detailsModal.showModal();
+            }
+            
+            function renderImagePreviews(imageLinks) {
+                imagePreviewGrid.innerHTML = '';
+                imageLinks.forEach((imgDataUrl, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'image-preview-item';
+                    item.innerHTML = `
+                        <img src="${imgDataUrl}" alt="Превью ${index + 1}">
+                        <button class="delete-image-btn" data-index="${index}">&times;</button>
+                    `;
+                    imagePreviewGrid.appendChild(item);
+                });
+            }
+            
+            imagePreviewGrid.addEventListener('click', (e) => {
+                if (e.target.classList.contains('delete-image-btn')) {
+                    const indexToRemove = parseInt(e.target.dataset.index);
+                    const bookId = parseInt(detailsModal.dataset.currentBookId);
+                    const book = books.find(b => b.id === bookId);
+                    
+                    if (book && book.imageLinks) {
+                        book.imageLinks.splice(indexToRemove, 1);
+                        renderImagePreviews(book.imageLinks);
+                        saveBooks();
+                    }
+                }
+            });
+
+            imageUploader.addEventListener('change', () => {
+                const files = imageUploader.files;
+                if (files.length === 0) {
+                    fileNameDisplay.textContent = 'Файлы не выбраны';
+                } else if (files.length === 1) {
+                    fileNameDisplay.textContent = files[0].name;
+                } else {
+                    fileNameDisplay.textContent = `Выбрано файлов: ${files.length}`;
+                }
+            });
+            
+            cancelDetailsBtn.addEventListener('click', () => {
+                detailsModal.close();
+            });
+            
+            saveDetailsBtn.addEventListener('click', () => {
+                const bookId = parseInt(detailsModal.dataset.currentBookId);
+                const book = books.find(b => b.id === bookId);
+                
+                if (book) {
+                    book.genre = detailsGenreInput.value.trim() || 'Без жанра'; 
+                    book.ebookLink = ebookLinkInput.value.trim();
+                    book.audioLink = audioLinkInput.value.trim();
+                    book.quotesText = quotesTextInput.value.trim();
+                    book.reviewText = reviewTextInput.value.trim();
+                    
+                    const files = imageUploader.files;
+                    if (files.length > 0) {
+                        const remainingSlots = 10 - (book.imageLinks.length);
+                        if (remainingSlots <= 0) {
+                            alert('Достигнут лимит в 10 картинок.');
+                            return;
+                        }
+                        
+                        const filesToProcess = Array.from(files).slice(0, remainingSlots);
+                        
+                        saveDetailsBtn.textContent = 'Сохранение...';
+                        saveDetailsBtn.disabled = true;
+                        
+                        let filesProcessed = 0;
+                        filesToProcess.forEach(file => {
+                            const reader = new FileReader();
+                            reader.onload = (e) => {
+                                book.imageLinks.push(e.target.result);
+                                filesProcessed++;
+                                
+                                if (filesProcessed === filesToProcess.length) {
+                                    saveBooks();
+                                    populateGenreDatalist(); 
+                                    renderGenreFilters(); 
+                                    renderBooks();
+                                    detailsModal.close();
+                                    saveDetailsBtn.textContent = 'Сохранить';
+                                    saveDetailsBtn.disabled = false;
+                                }
+                            };
+                            reader.onerror = () => {
+                                filesProcessed++;
+                                if (filesProcessed === filesToProcess.length) {
+                                    saveBooks();
+                                    populateGenreDatalist();
+                                    renderGenreFilters(); 
+                                    renderBooks();
+                                    detailsModal.close();
+                                    saveDetailsBtn.textContent = 'Сохранить';
+                                    saveDetailsBtn.disabled = false;
+                                }
+                            };
+                            reader.readAsDataURL(file);
+                        });
+                        
+                    } else {
+                        saveBooks();
+                        populateGenreDatalist(); 
+                        renderGenreFilters(); 
+                        renderBooks();
+                        detailsModal.close();
+                    }
+                }
+            });
+
+            loadBooks();
+            renderBooks();
+        });
+    </script>
+
+</body>
+</html>
